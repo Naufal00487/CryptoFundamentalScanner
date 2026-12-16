@@ -1,0 +1,33 @@
+[general]
+interval_minutes = 60          # dipakai kalau bot jalan terus (VPS/laptop). Di GitHub Actions tidak dipakai.
+realert_hours    = 168         # kalau 3 kriteria masih terpenuhi, ingatkan lagi tiap X jam (0 = jangan ingatkan lagi)
+state_file       = "state.json"
+
+# Koin apa yang dipindai: top N berdasarkan market cap (CoinGecko).
+# Koin yang tidak punya data fees/revenue di DefiLlama (BTC, stablecoin, sebagian besar memecoin, dst.)
+# otomatis tidak bisa lolos. Jalankan `--universe` untuk melihat koin mana saja yang tercakup.
+[universe]
+top_n = 500
+# ignore = ["tether", "usd-coin"]            # ID CoinGecko yang mau selalu dilewati
+
+# Kalau kode asset Coin Metrics tidak sama dengan simbol koin (atau bot menolak karena nama beda),
+# paksa pemetaannya di sini: "<id coingecko>" = "<kode asset coin metrics>"
+# Cek asset yang tersedia gratis di https://coverage.coinmetrics.io/
+[universe.coinmetrics_asset]
+# contoh format (hapus tanda # dan sesuaikan):
+# apecoin = "ape"
+
+# Alert hanya keluar kalau KETIGA kriteria ini terpenuhi sekaligus.
+# Semua angka dihitung dari 7 hari penuh terakhir dibanding 7 hari sebelumnya.
+[criteria]
+# 1. Revenue (DefiLlama, gratis)
+revenue_growth_pct    = 10.0       # revenue naik minimal 10% vs 7 hari sebelumnya
+revenue_min_daily_usd = 100000.0   # dan rata-rata minimal $100K per hari
+
+# 2. User = active addresses harian TOKEN itu sendiri (Coin Metrics Community, gratis)
+users_growth_pct = 5.0             # naik minimal 5% vs 7 hari sebelumnya
+users_min_daily  = 1000.0          # dan rata-rata minimal segini per hari
+
+# 3. Buyback (proxy: holders revenue DefiLlama, gratis)
+buyback_min_usd_7d         = 50000.0   # total buyback 7 hari minimal $50K
+buyback_min_pct_of_revenue = 20.0      # dan minimal 20% dari revenue

@@ -1,0 +1,57 @@
+name: fundamental-alert
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # tiap hari 03:17 UTC = 10:17 WIB (data DefiLlama harian)
+  workflow_dispatch:        # tombol "Run workflow" manual
+    inputs:
+      test_telegram:
+        description: "Kirim pesan tes ke Telegram saja (tidak cek fundamental)"
+        type: boolean
+        default: false
+      universe:
+        description: "Cetak tabel koin yang tercakup di log (tidak kirim apa-apa)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write           # supaya state.json bisa di-commit balik
+
+concurrency:
+  group: fundamental-alert
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}   # Demo key gratis dari coingecko.com, sangat disarankan
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Tes Telegram
+        if: ${{ inputs.test_telegram }}
+        run: cargo run --release --locked -- --test-telegram
+
+      - name: Tabel universe
+        if: ${{ inputs.universe }}
+        run: cargo run --release --locked -- --universe --config config.toml
+
+      - name: Cek fundamental dan kirim alert
+        if: ${{ !inputs.test_telegram && !inputs.universe }}
+        run: cargo run --release --locked -- --once --config config.toml
+
+      - name: Simpan state (supaya alert tidak dobel)
+        if: ${{ !inputs.test_telegram && !inputs.universe }}
+        run: |
+          git config user.name "alert-bot"
+          git config user.email "alert-bot@users.noreply.github.com"
+          if [ -f state.json ]; then git add state.json; fi
+          git diff --cached --quiet || { git commit -m "update state" && git push; }

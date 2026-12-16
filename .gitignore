@@ -1,0 +1,7 @@
+/target
+.env
+
+subscribers.json
+state.json
+state.json.bak
+dex_history.json
